@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { CheckCircle, FileText, ArrowLeft } from "lucide-react";
 import { formatPrice, STORE_NAME } from "@/lib/utils";
 
-const FORM_ENDPOINT = "https://formsubmit.co/ajax/vilatech17@gmail.com";
+const FORM_ENDPOINT = "/api/quotation";
 const KICKOFF_FEE = 2500;
 const REVENUE_SHARE = 30;
 const QUOTE_REF = "LB-QT-2026-001";
@@ -61,7 +61,7 @@ export default function QuotationPage() {
       `Ongoing revenue share: ${REVENUE_SHARE}% to VILATECH\n\n` +
       `What's included:\n` +
       `- Luxury e-commerce storefront with branded loading experience\n` +
-      `- AI-powered skin analysis & product recommendations\n` +
+      `- Super Intelligence skin analysis & product recommendations\n` +
       `- Product catalogue, cart, checkout & mobile-ready design\n` +
       `- Vercel cloud hosting deployment\n` +
       `- Google listing setup\n\n` +
@@ -69,10 +69,8 @@ export default function QuotationPage() {
       `Ayanda Vilakazi\nFounding CEO · VILATECH\nvilatech17@gmail.com · vilatech.co`;
 
     const payload = {
-      _subject: `${STORE_NAME} Quotation APPROVED — ${fullName} (${QUOTE_REF})`,
-      _template: "table",
-      _captcha: "false",
-      _autoresponse: autoresponse,
+      subject: `${STORE_NAME} Quotation APPROVED, ${fullName} (${QUOTE_REF})`,
+      autoresponse_copy: autoresponse,
       quotation_reference: QUOTE_REF,
       document: `${STORE_NAME} Online Store Quotation`,
       signed_at: signedAt,
@@ -117,8 +115,7 @@ export default function QuotationPage() {
           <CheckCircle className="w-14 h-14 text-sage mx-auto mb-6" />
           <h1 className="font-serif text-3xl font-semibold mb-2">Quotation Approved</h1>
           <p className="text-muted-foreground mb-6">
-            {signedRecord.fullName} — your approval is confirmed. VILATECH and{" "}
-            {signedRecord.email} have been notified.
+            {signedRecord.fullName}, your approval is recorded.
           </p>
           <div className="bg-muted/50 border border-border rounded-sm p-5 text-left text-sm text-muted-foreground mb-8 space-y-1">
             <p>
@@ -142,7 +139,7 @@ export default function QuotationPage() {
             </p>
           </div>
           <p className="text-xs text-muted-foreground mb-6">
-            Check your email for a confirmation copy.
+            Keep this page if you want a copy of the signed record.
           </p>
           <Link
             href="/"
@@ -189,7 +186,7 @@ export default function QuotationPage() {
               </h2>
               <p className="text-muted-foreground">
                 This quotation covers the launch of a fully designed, modern e-commerce store for{" "}
-                <strong className="text-foreground">{STORE_NAME}</strong> — including AI skin
+                <strong className="text-foreground">{STORE_NAME}</strong>, including Super Intelligence skin
                 analysis, product catalogue, checkout, and client-ready presentation for review.
               </p>
             </section>
@@ -221,7 +218,7 @@ export default function QuotationPage() {
               </h2>
               <ul className="space-y-2 text-muted-foreground">
                 <li>✦ Luxury e-commerce storefront with branded loading experience</li>
-                <li>✦ AI-powered skin analysis & product recommendations</li>
+                <li>✦ Super Intelligence skin analysis & product recommendations</li>
                 <li>✦ Product catalogue, cart, checkout & mobile-ready design</li>
                 <li>✦ Vercel cloud hosting deployment</li>
                 <li>✦ Google listing setup to improve online visibility</li>
@@ -350,8 +347,7 @@ export default function QuotationPage() {
 
             {status === "error" && (
               <p className="text-sm text-accent">
-                Could not submit online. Please email vilatech17@gmail.com with your name and
-                &quot;Quotation Approved {QUOTE_REF}&quot;, or try again.
+                We could not save that approval. Please stay on this page and try again.
               </p>
             )}
 
