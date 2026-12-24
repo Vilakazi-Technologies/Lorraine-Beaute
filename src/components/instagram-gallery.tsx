@@ -7,12 +7,12 @@ import { Heart, Instagram } from "lucide-react";
 import { useCatalog } from "@/lib/catalog-context";
 
 const captions = [
-  "Glass skin starts here ✨",
-  "Propolis glow is real",
-  "SPF every single day ☀️",
-  "Calm skin season",
-  "K-beauty ritual",
-  "New in from Korea",
+  "Heartleaf cleanse",
+  "Niacinamide, then SPF",
+  "Watery sun gel",
+  "Mugwort gauze day",
+  "Plum peptide",
+  "rom&nd colour",
 ];
 
 export function InstagramGallery() {
@@ -44,7 +44,7 @@ export function InstagramGallery() {
             Shop Our IG
           </h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Daily K-beauty inspiration, routines &amp; new arrivals — tap to shop the look
+            Daily K-beauty inspiration, routines &amp; new arrivals, tap to shop the look
           </p>
         </motion.div>
 

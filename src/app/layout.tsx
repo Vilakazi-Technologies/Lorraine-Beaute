@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Great_Vibes } from "next/font/google";
+import { Caveat, Cormorant_Garamond, DM_Sans, Great_Vibes } from "next/font/google";
 import { StoreShell } from "@/components/store-shell";
 import "./globals.css";
 
@@ -24,10 +24,21 @@ const greatVibes = Great_Vibes({
   preload: true,
 });
 
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-hand",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Lorraine Beauté | Korean Skincare",
   description:
-    "Authentic Korean skincare — LANEIGE, Beauty of Joseon, and curated K-beauty with free AI skin analysis. Curated for South Africa.",
+    "Authentic Korean skincare and colour from Anua, Isntree, rom&nd, Laneige, and Sulwhasoo. Shipped worldwide from Lorraine Beauté. Complimentary over R900.",
+  icons: {
+    icon: "/brand/lorraine-mark.png",
+    apple: "/brand/lorraine-mark.png",
+  },
 };
 
 export default function RootLayout({
@@ -36,8 +47,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-ZA" className={`${cormorant.variable} ${dmSans.variable} ${greatVibes.variable}`}>
+    <html
+      lang="en-ZA"
+      data-preloader="on"
+      className={`${cormorant.variable} ${dmSans.variable} ${greatVibes.variable} ${caveat.variable}`}
+    >
       <body className="antialiased">
+        <div id="route-veil" aria-hidden="true">
+          <p className="route-veil-wordmark">Lorraine Beauté</p>
+        </div>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var p=location.pathname;var w=document.querySelector(".route-veil-wordmark");if(!w)return;var t;if(p==="/about")t="Our story";else if(p==="/journal"||p.indexOf("/journal/")===0)t="The house journal";else if(p==="/quiz")t="Find your ritual";else if(p==="/shop")t="Shop";else if(p==="/devices")t="Tools";else if(p==="/checkout")t="Checkout";else if(p==="/skin-analysis")t="SI Skin Analysis";if(t){w.textContent=t;w.setAttribute("data-variant","page");}})();`,
+          }}
+        />
         <StoreShell>{children}</StoreShell>
       </body>
     </html>

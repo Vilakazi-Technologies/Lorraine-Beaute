@@ -1,4 +1,4 @@
-/** Shared motion — motion-design + prefers-reduced-motion. */
+/** Shared motion, motion-design + prefers-reduced-motion. */
 export const motionTokens = {
   duration: {
     instant: 0,

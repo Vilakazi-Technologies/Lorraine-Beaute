@@ -1,14 +1,16 @@
 "use client";
 
 import { Lock, ShieldCheck, Truck, BadgeCheck } from "lucide-react";
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from "@/lib/utils";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/currency-context";
 
 export function TrustStrip({ compact = false }: { compact?: boolean }) {
+  const formatPrice = useFormatPrice();
   const items = [
     { icon: ShieldCheck, label: "100% authentic K-beauty" },
     { icon: Lock, label: "Secure encrypted checkout" },
     { icon: Truck, label: `Free shipping over ${formatPrice(FREE_SHIPPING_THRESHOLD)}` },
-    { icon: BadgeCheck, label: "Fulfilled via K-Dropshipping Korea" },
+    { icon: BadgeCheck, label: "Ships worldwide" },
   ];
 
   return (

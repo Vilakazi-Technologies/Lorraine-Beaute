@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ScanFace, ArrowRight } from "lucide-react";
-import { VILATECH_AI } from "@/lib/brand";
+import { VILATECH_SI } from "@/lib/brand";
 
 export function SkinAnalysisBanner() {
   const openSkinAnalysis = () => {
@@ -23,15 +23,15 @@ export function SkinAnalysisBanner() {
             <div className="flex items-center gap-2 mb-4">
               <ScanFace className="w-5 h-5 text-gold" />
               <p className="text-xs tracking-[0.3em] uppercase text-white/60">
-                Our Unique Feature
+                VILATECH SI · Super Intelligence
               </p>
             </div>
-            <h2 className="font-serif text-4xl sm:text-5xl font-semibold mb-4 leading-tight">
-              AI Skin Analysis — Free & Personalised
+            <h2 className="font-serif text-[1.85rem] sm:text-5xl font-semibold mb-4 leading-tight">
+              A private read of your skin
             </h2>
             <p className="text-white/70 leading-relaxed mb-8">
-              Answer a few questions, scan your face, and let {VILATECH_AI} guide you step by step
-              — like a skin consultation — then match you to Korean products from our live catalog.
+              A short questionnaire and a face scan. {VILATECH_SI} matches bottles
+              from this shop only. No guesswork from a shelf you cannot return to.
             </p>
             <button
               type="button"

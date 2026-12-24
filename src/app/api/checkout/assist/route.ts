@@ -13,10 +13,10 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(
       {
-        coachMessage: "Secure checkout — authentic K-beauty shipped with care.",
+        coachMessage: "Secure checkout, authentic K-beauty shipped with care.",
         upsellProductIds: [],
         trustTips: ["Secure checkout", "Authentic products"],
-        poweredBy: "ViLATECH AI",
+        poweredBy: "VILATECH SI",
       },
       { status: 200 }
     );

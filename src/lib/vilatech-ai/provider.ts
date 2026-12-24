@@ -3,7 +3,7 @@ import { gatewayConfigured, useVilatechAiGateway } from "@/lib/vilatech-ai/gatew
 
 export type VilatechAiProvider = "gateway" | "openrouter" | "anthropic" | "none";
 
-/** Uses vilatech-ai.vercel.app OpenRouter (Gemini) when local key absent — same as ViLATECH AI chat. */
+/** Uses vilatech-ai.vercel.app OpenRouter (Gemini) when local key absent, same as ViLATECH AI chat. */
 export function resolveVilatechProvider(): VilatechAiProvider {
   if (useVilatechAiGateway()) return "gateway";
   if (process.env.OPENROUTER_API_KEY?.trim()) return "openrouter";

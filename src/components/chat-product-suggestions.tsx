@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
-import { formatPrice } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/currency-context";
 import { useCart } from "@/lib/cart-context";
 
 export function ChatProductSuggestions({ products }: { products: Product[] }) {
   const { addItem } = useCart();
+  const formatPrice = useFormatPrice();
   if (products.length === 0) return null;
 
   return (

@@ -14,10 +14,17 @@ import {
   resolveProductBySlug,
 } from "@/lib/catalog-helpers";
 import { useCart } from "@/lib/cart-context";
-import { formatPrice, FREE_SHIPPING_THRESHOLD, cn } from "@/lib/utils";
+import { FREE_SHIPPING_THRESHOLD, cn } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/currency-context";
 import { ProductCard } from "@/components/product-card";
 import { ProductTrustBar } from "@/components/product-trust-bar";
+import { ProductEditorialBlock } from "@/components/product-editorial";
 import { StickyMobileCheckout } from "@/components/sticky-mobile-checkout";
+import { SHOW_TRUST } from "@/lib/preview-flags";
+import { productPurpose } from "@/lib/product-purpose";
+import { isFragranceProduct } from "@/lib/fragrance";
+import { FragranceCompareBlock } from "@/components/fragrance-compare";
+import { FragranceDeliveryNotice } from "@/components/fragrance-delivery-notice";
 
 export default function ProductPage({
   params,
@@ -31,6 +38,7 @@ export default function ProductPage({
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const { addItem } = useCart();
+  const formatPrice = useFormatPrice();
 
   if (!loading && !product) notFound();
   if (!product) {
@@ -41,7 +49,7 @@ export default function ProductPage({
     );
   }
 
-  const productReviews = getReviewsForProduct(product.id);
+  const productReviews = getReviewsForProduct(product.id, product.sku);
   const upsells = getUpsellProducts(product, products);
   const savings = product.compareAtPrice
     ? product.compareAtPrice - product.price
@@ -54,15 +62,15 @@ export default function ProductPage({
 
   return (
     <main className="pb-28 lg:pb-16 py-8 sm:py-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <ProductTrustBar />
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
+        {SHOW_TRUST ? <ProductTrustBar /> : null}
 
         <Link
-          href="/shop"
+          href={isFragranceProduct(product) ? "/fragrances" : "/shop"}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Shop
+          {isFragranceProduct(product) ? "Back to fragrances" : "Back to the shop"}
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
@@ -70,12 +78,16 @@ export default function ProductPage({
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-muted mb-4">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-none mb-4 bg-white">
               <Image
                 src={product.images[selectedImage]}
                 alt={product.name}
                 fill
-                className="object-cover"
+                className={
+                  product.images[selectedImage]?.startsWith("/campaign/")
+                    ? "object-cover"
+                    : "object-contain p-8"
+                }
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
@@ -86,7 +98,7 @@ export default function ProductPage({
               )}
             </div>
             {product.images.length > 1 && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
                 {product.images.map((img, i) => (
                   <button
                     key={i}
@@ -97,7 +109,16 @@ export default function ProductPage({
                       selectedImage === i ? "border-accent" : "border-transparent"
                     )}
                   >
-                    <Image src={img} alt="" fill className="object-cover" />
+                    <Image
+                      src={img}
+                      alt=""
+                      fill
+                      className={
+                        img.startsWith("/campaign/")
+                          ? "object-cover"
+                          : "object-contain p-1 bg-white"
+                      }
+                    />
                   </button>
                 ))}
               </div>
@@ -110,34 +131,44 @@ export default function ProductPage({
             className="lg:py-4"
           >
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="inline-flex items-center gap-1 text-xs text-sage font-medium">
-                <Shield className="w-3.5 h-3.5" />
-                Authentic · K-Dropshipping
-              </span>
+              {isFragranceProduct(product) ? (
+                <span className="inline-flex items-center gap-1 text-xs text-gold font-medium">
+                  <Shield className="w-3.5 h-3.5" />
+                  Dubai house bottle
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-xs text-sage font-medium">
+                  <Shield className="w-3.5 h-3.5" />
+                  Authentic Korean formula
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <Lock className="w-3.5 h-3.5" />
                 Secure checkout
               </span>
             </div>
 
-            <div className="flex items-center gap-1 mb-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  className={cn(
-                    "w-4 h-4",
-                    i < Math.floor(product.rating)
-                      ? "fill-gold text-gold"
-                      : "fill-border text-border"
-                  )}
-                />
-              ))}
-              <span className="text-sm text-muted-foreground ml-2">
-                {product.rating} ({product.reviewCount.toLocaleString()} reviews)
-              </span>
-            </div>
+            {productReviews.length > 0 ? (
+              <a href="#product-reviews" className="flex items-center gap-1 mb-3 w-fit">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={cn(
+                      "w-4 h-4",
+                      i < Math.floor(product.rating)
+                        ? "fill-gold text-gold"
+                        : "fill-border text-border"
+                    )}
+                  />
+                ))}
+                <span className="text-sm text-muted-foreground ml-2 underline-offset-4 hover:underline">
+                  {product.rating} ({productReviews.length}{" "}
+                  {productReviews.length === 1 ? "review" : "reviews"})
+                </span>
+              </a>
+            ) : null}
 
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold mb-1">
+            <h1 className="font-serif text-[1.85rem] sm:text-4xl font-semibold mb-1">
               {product.name}
             </h1>
             {product.brand && (
@@ -145,9 +176,22 @@ export default function ProductPage({
                 {product.brand}
               </p>
             )}
+            <p className="text-foreground leading-snug mb-3 font-medium">
+              {productPurpose(product)}
+            </p>
             <p className="text-muted-foreground leading-relaxed mb-6">
               {product.longDescription ?? product.description}
             </p>
+
+            {isFragranceProduct(product) && product.fragrance ? (
+              <p className="text-sm text-foreground/80 mb-6">
+                {product.fragrance.size} · {product.fragrance.concentration} · {product.fragrance.scentFamily}
+              </p>
+            ) : null}
+
+            {isFragranceProduct(product) ? (
+              <FragranceDeliveryNotice className="mb-6" />
+            ) : null}
 
             <div className="flex items-center gap-3 mb-6">
               <span className="text-2xl font-medium">{formatPrice(product.price)}</span>
@@ -163,7 +207,7 @@ export default function ProductPage({
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-8">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 mb-8">
               <div className="flex items-center border border-border rounded-full w-fit">
                 <button
                   type="button"
@@ -195,7 +239,7 @@ export default function ProductPage({
                 onClick={buyNow}
                 className="flex-1 bg-accent text-white py-4 rounded-full text-sm tracking-[0.12em] uppercase font-medium hover:bg-accent-dark transition-colors"
               >
-                Buy Now — {formatPrice(product.price * quantity)}
+                Buy now: {formatPrice(product.price * quantity)}
               </button>
             </div>
 
@@ -206,11 +250,15 @@ export default function ProductPage({
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <RotateCcw className="w-4 h-4 text-sage" />
-                <span>30-day hassle-free returns</span>
+                <span>30-day returns · unhappy after using it? Write to us</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Shield className="w-4 h-4 text-sage" />
-                <span>100% authentic products guaranteed</span>
+                <span>
+                  {isFragranceProduct(product)
+                    ? "The Dubai house bottle as packed. Inspired by a designer scent, not the original."
+                    : "The formula as packed. Certified Korean export."}
+                </span>
               </div>
             </div>
 
@@ -223,7 +271,7 @@ export default function ProductPage({
                   {upsells.map((up) => (
                     <div key={up.id} className="flex items-center gap-3">
                       <div className="relative w-12 h-14 bg-muted rounded-sm overflow-hidden shrink-0">
-                        <Image src={up.image} alt={up.name} fill className="object-cover" />
+                        <Image src={up.image} alt={up.name} fill className="object-contain p-0.5 bg-paper" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium line-clamp-2">{up.name}</p>
@@ -244,12 +292,29 @@ export default function ProductPage({
           </motion.div>
         </div>
 
+        {isFragranceProduct(product) ? (
+          <FragranceCompareBlock product={product} />
+        ) : null}
+
+        <ProductEditorialBlock product={product} />
+
         {productReviews.length > 0 && (
-          <section className="mt-20 border-t border-border pt-16">
-            <h2 className="font-serif text-3xl font-semibold mb-8">Customer Reviews</h2>
+          <section
+            id="product-reviews"
+            className="mt-16 sm:mt-20 bg-cream border border-gold/35 px-5 py-10 sm:px-10 sm:py-14"
+          >
+            <p className="text-[11px] tracking-[0.32em] uppercase text-gold mb-3">
+              From the house
+            </p>
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-foreground mb-3">
+              Customer reviews
+            </h2>
+            <p className="text-sm text-foreground/70 mb-8 max-w-xl">
+              Verified notes on this formula.
+            </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {productReviews.map((review) => (
-                <div key={review.id} className="bg-card border border-border p-6 rounded-sm">
+                <div key={review.id} className="glass-card p-6 rounded-sm">
                   <div className="flex items-center gap-1 mb-3">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star key={i} className="w-3.5 h-3.5 fill-gold text-gold" />
@@ -261,7 +326,7 @@ export default function ProductPage({
                   </p>
                   <div className="flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
-                      {review.author} — {review.location}
+                      {review.author}, {review.location}
                     </p>
                     {review.verified && (
                       <span className="flex items-center gap-1 text-xs text-sage">
@@ -277,7 +342,7 @@ export default function ProductPage({
         )}
 
         <section className="mt-20">
-          <h2 className="font-serif text-3xl font-semibold mb-8">You May Also Like</h2>
+            <h2 className="font-serif text-[1.85rem] sm:text-3xl font-semibold mb-8">You may also need</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
             {products
               .filter((p) => {

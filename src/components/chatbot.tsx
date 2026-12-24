@@ -23,7 +23,7 @@ export function Chatbot() {
     {
       role: "assistant",
       content:
-        `Hi! I'm your Lorraine Beauté assistant powered by ${VILATECH_AI}. I can recommend K-beauty from our live catalog, explain Skin Analysis, or help you checkout. What are you looking for?`,
+        `This is VILATECH SI for Lorraine Beauté. Ask for a formula by concern: marks, pores, dryness, sun, colour. Or ask for a cologne from the fragrance aisle. I only recommend bottles from this shop.`,
     },
   ]);
   const [input, setInput] = useState("");
@@ -98,14 +98,14 @@ export function Chatbot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: "spring", damping: 25 }}
-            className="fixed bottom-24 right-4 z-[250] w-[90vw] max-w-sm bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col"
-            style={{ height: "min(520px, 72vh)" }}
+            className="glass-panel fixed inset-x-3 sm:inset-x-auto sm:right-4 bottom-[5.5rem] z-[250] w-auto sm:w-[min(24rem,calc(100%-2rem))] max-w-sm rounded-2xl overflow-hidden flex flex-col"
+            style={{ height: "min(520px, 68dvh)" }}
           >
             <div className="bg-accent-dark text-white px-5 py-4 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-gold" />
                 <div>
-                  <p className="text-sm font-medium">Beauty Assistant</p>
+                  <p className="text-sm font-medium">VILATECH SI</p>
                   <p className="text-[10px] text-white/60">{poweredBy}</p>
                 </div>
               </div>
@@ -185,10 +185,10 @@ export function Chatbot() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen(!open)}
-        className="fixed bottom-4 right-4 z-50 w-14 h-14 bg-accent-dark text-white rounded-full shadow-lg flex items-center justify-center hover:bg-accent transition-colors"
+        className="glass-fab store-fab fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[230] w-[3.4rem] h-[3.4rem] rounded-[14px] flex items-center justify-center"
         aria-label="Open chat assistant"
       >
-        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+        {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
       </motion.button>
     </>
   );

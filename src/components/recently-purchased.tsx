@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ShoppingBag } from "lucide-react";
 import { useCatalog } from "@/lib/catalog-context";
 
-const cities = ["Cape Town", "Johannesburg", "Durban", "Pretoria", "Stellenbosch", "Sandton"];
+const cities = ["Seoul", "London", "Lagos", "Paris", "Cape Town", "New York", "Dubai", "Nairobi"];
 const names = ["Thandi", "Lerato", "Aisha", "Nomsa", "Emma", "Zanele", "Priya", "Chloe"];
 
 export function RecentlyPurchased() {
@@ -53,9 +53,9 @@ export function RecentlyPurchased() {
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={{ opacity: 0, x: -20 }}
           transition={{ type: "spring", damping: 20 }}
-          className="fixed bottom-24 left-4 z-40 max-w-xs"
+          className="hidden sm:block fixed z-40 left-4 max-w-xs bottom-6 pointer-events-auto"
         >
-          <div className="bg-card border border-border rounded-sm shadow-lg p-4 flex items-start gap-3">
+          <div className="glass-panel rounded-sm p-3 sm:p-4 flex items-start gap-3">
             <div className="w-10 h-10 rounded-full bg-sage/20 flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4 text-sage" />
             </div>

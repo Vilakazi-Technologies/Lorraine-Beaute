@@ -1,12 +1,21 @@
 import type { Product } from "@/lib/products";
 
+function lineFor(p: Product): string {
+  const inspired = p.fragrance
+    ? `inspired by ${p.fragrance.inspiredByHouse} ${p.fragrance.inspiredBy}, `
+    : "";
+  return `[${p.id}] ${p.name}, R${p.price}, ★${p.rating.toFixed(1)} (${p.reviewCount} reviews), ${p.category}, ${inspired}concerns: ${p.skinConcerns?.join(", ") || (p.fragrance ? "fragrance" : "general")}, ${p.description.slice(0, 100)}`;
+}
+
 export function buildCatalogSummary(catalog: Product[]): string {
-  return catalog
-    .map(
-      (p) =>
-        `[${p.id}] ${p.name} — R${p.price} — ★${p.rating.toFixed(1)} (${p.reviewCount} reviews) — ${p.category} — concerns: ${p.skinConcerns?.join(", ") || "general"} — ${p.description.slice(0, 100)}`
-    )
-    .join("\n");
+  const skin = catalog.filter((p) => p.category !== "fragrance");
+  const fg = catalog.filter((p) => p.category === "fragrance");
+  const parts = skin.map(lineFor);
+  if (fg.length > 0) {
+    parts.push(`${fg.length} Dubai-house fragrances in /fragrances. Examples:`);
+    parts.push(...fg.slice(0, 24).map(lineFor));
+  }
+  return parts.join("\n");
 }
 
 /** Prefer AI ids, then top-rated catalog matches for concerns. */
@@ -27,7 +36,7 @@ export function rankProductsForAnalysis(
   }
 
   const pool = catalog
-    .filter((p) => !used.has(p.id))
+    .filter((p) => !used.has(p.id) && p.category !== "fragrance")
     .filter((p) =>
       concernIds.length === 0
         ? true
@@ -90,10 +99,11 @@ export function pickProductsForConcerns(
   limit = 4
 ): string[] {
   if (catalog.length === 0) return [];
-  const matched = catalog.filter((p) =>
+  const skin = catalog.filter((p) => p.category !== "fragrance");
+  const matched = skin.filter((p) =>
     p.skinConcerns?.some((c) => concerns.includes(c))
   );
-  const pool = matched.length > 0 ? matched : catalog;
+  const pool = matched.length > 0 ? matched : skin;
   return pool
     .sort(
       (a, b) =>

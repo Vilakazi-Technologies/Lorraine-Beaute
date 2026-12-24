@@ -1,5 +1,5 @@
 /**
- * Claude Commerce — Anthropic-powered product intelligence
+ * Claude Commerce, Anthropic-powered product intelligence
  * Handles skin analysis, personalised recommendations, and order insights.
  */
 
@@ -30,7 +30,7 @@ function buildCatalogSummary(catalog: Product[]) {
   return catalog
     .map(
       (p) =>
-        `[${p.id}] ${p.name} (R${p.price}) — ${p.description}. Concerns: ${p.skinConcerns?.join(", ") || "general"}. Category: ${p.category}.`
+        `[${p.id}] ${p.name} (R${p.price}), ${p.description}. Concerns: ${p.skinConcerns?.join(", ") || "general"}. Category: ${p.category}.`
     )
     .join("\n");
 }
@@ -84,7 +84,7 @@ export async function analyzeSkinWithClaude(
 ): Promise<SkinAnalysisResult> {
   const catalogSummary = buildCatalogSummary(catalog);
 
-  const system = `You are a professional K-beauty skincare analyst for Lorraine Beauté, a Korean skincare store in South Africa.
+  const system = `You are a professional K-beauty skincare analyst for Lorraine Beauté, a worldwide house of Korean skincare.
 Analyze the provided face photo and return ONLY valid JSON with this exact structure:
 {
   "skinType": "oily|dry|combination|normal|sensitive",
@@ -95,7 +95,7 @@ Analyze the provided face photo and return ONLY valid JSON with this exact struc
 }
 
 Product catalog:
-${catalogSummary || "(empty — return generic tips and empty recommendedProductIds)"}
+${catalogSummary || "(empty, return generic tips and empty recommendedProductIds)"}
 
 Be encouraging, professional, and accurate. Never make medical diagnoses. Only use product ids that appear in the catalog.`;
 
@@ -153,8 +153,8 @@ export async function getClaudeProductRecommendation(
   const catalogSummary = buildCatalogSummary(catalog);
 
   const system = `You are the Lorraine Beauté shopping assistant powered by Claude.
-Help customers find products. Prices are in South African Rand (ZAR).
-Free shipping over R900. Code WELCOME15 for 15% off first order.
+Help customers find products. Catalog prices are stored in ZAR and shown in the shopper's currency.
+Free shipping over R900 ZAR. Call this Super Intelligence (SI). Never say artificial intelligence or AI. If a formula does not work after a fair trial, they contact Lorraine Beauté; we verify how they used it, then we send 30% off the next purchase. Never name a staff/ops promo string. Never volunteer WELCOME15 or any first-order percent code. There is a Fragrances aisle of Dubai-house colognes, each inspired by a designer scent. Never say a clone IS the original.
 
 Catalog:
 ${catalogSummary}
@@ -224,7 +224,7 @@ function getDemoSkinAnalysis(catalog: Product[]): SkinAnalysisResult {
     skinType: "combination",
     concerns,
     summary:
-      "Your skin shows a healthy base with some areas that could benefit from extra hydration and brightening. A consistent K-beauty routine — cleanse, treat, moisturise, and SPF — will help you build that clear, calm glow.",
+      "Your skin shows a healthy base with some areas that could benefit from extra hydration and brightening. A consistent K-beauty routine, cleanse, treat, moisturise, and SPF, will help you build that clear, calm glow.",
     recommendations: [
       "Double cleanse in the evening to remove SPF and impurities",
       "Layer a hydrating toner or serum on slightly damp skin",
@@ -243,21 +243,36 @@ function getFallbackReply(message: string, catalog: Product[]): string {
     const p = catalog.find((x) => x.category === "suncare") ?? first;
     return p
       ? `For daily protection, try ${p.name} (${formatZar(p.price)}). Korean SPF formulas are lightweight and perfect under makeup.`
-      : "Browse our shop for SPF essentials — daily sun care is the best anti-ageing step.";
+      : "Browse our shop for SPF essentials, daily sun care is the best anti-ageing step.";
   }
   if (lower.includes("serum") || lower.includes("glow") || lower.includes("skin")) {
     const p = byCategory("serums") ?? byCategory("moisturisers") ?? first;
     return p
-      ? `I'd suggest ${p.name} (${formatZar(p.price)}). Try our free AI Skin Analysis for picks matched to your face.`
-      : "Try our AI Skin Analysis on the site for personalised product matches from our K-beauty catalog.";
+      ? `I'd suggest ${p.name} (${formatZar(p.price)}). Try our free SI Skin Analysis for picks matched to your face.`
+      : "Try our SI Skin Analysis on the site for personalised product matches from our K-beauty catalog.";
   }
   if (lower.includes("ship") || lower.includes("delivery")) {
-    return "Free shipping on orders over R900 across South Africa. Use WELCOME15 for 15% off your first order.";
+    return "Complimentary worldwide shipping on orders over R900. International delivery from the store. Join the email list for restocks and new formulas.";
+  }
+  if (
+    lower.includes("fragrance") ||
+    lower.includes("perfume") ||
+    lower.includes("cologne") ||
+    lower.includes("sauvage") ||
+    lower.includes("club de nuit")
+  ) {
+    const p =
+      catalog.find((x) => x.slug.includes("club-de-nuit-intense")) ??
+      catalog.find((x) => x.category === "fragrance") ??
+      first;
+    return p
+      ? `The fragrance aisle is Dubai-house colognes, each shown inspired by a designer scent. Start with ${p.name} (${formatZar(p.price)}). We sell the clone bottle, not Dior or Creed.`
+      : "Open Fragrances in the shop. Dubai-house colognes, each inspired by a designer scent.";
   }
   if (first) {
-    return `Welcome to Lorraine Beauté! Explore ${first.name} and ${catalog.length - 1} more K-beauty essentials in the shop, or run a free Skin Analysis for tailored recommendations.`;
+    return `Lorraine Beauté. Start with ${first.name}, or ask by concern: marks, pores, dryness, sun, colour, or cologne. ${catalog.length} formulas in the shop.`;
   }
-  return "Welcome to Lorraine Beauté! Visit the shop to browse our curated Korean skincare.";
+  return "Lorraine Beauté. Ask by concern, or open the shop. Authentic Korean houses, shipped worldwide.";
 }
 
 function formatZar(n: number) {

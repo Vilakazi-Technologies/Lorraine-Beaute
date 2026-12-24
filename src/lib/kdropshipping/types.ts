@@ -1,4 +1,4 @@
-/** Payload shapes from K-Dropshipping (webhook / REST — field names may vary) */
+/** Payload shapes from K-Dropshipping (webhook / REST, field names may vary) */
 export interface KDropProductPayload {
   id?: string | number;
   external_id?: string;
@@ -10,6 +10,9 @@ export interface KDropProductPayload {
   price?: number | string;
   compare_at_price?: number | string;
   retail_price?: number | string;
+  selling_price?: number | string;
+  cost?: number | string;
+  cost_price?: number | string;
   currency?: string;
   images?: string[] | { src: string }[];
   image?: string;

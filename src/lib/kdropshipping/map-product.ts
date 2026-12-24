@@ -1,18 +1,8 @@
 import type { Product } from "@/lib/products";
+import { applyHouseGallery } from "@/lib/campaign-gallery";
 import { slugify } from "@/lib/utils";
 import type { KDropProductPayload } from "./types";
-
-const ZAR_PER_USD = 18.5;
-
-function parsePrice(value: number | string | undefined, currency?: string): number {
-  if (value === undefined || value === "") return 0;
-  const n = typeof value === "string" ? parseFloat(value) : value;
-  if (Number.isNaN(n)) return 0;
-  if (currency?.toUpperCase() === "USD" || (n < 200 && currency !== "ZAR")) {
-    return Math.round(n * ZAR_PER_USD / 10) * 10 - 1 || Math.round(n * ZAR_PER_USD);
-  }
-  return Math.round(n);
-}
+import { compareAtFromSell, toClientZarPrice } from "@/lib/retail-price";
 
 function normalizeImages(raw: KDropProductPayload): string[] {
   const list: string[] = [];
@@ -37,9 +27,27 @@ export function inferSkinConcerns(name: string, category: string): string[] {
     concerns.add("sensitivity");
     concerns.add("fine-lines");
   }
-  if (n.includes("pore") || n.includes("red bean")) {
+  if (n.includes("pore") || n.includes("red bean") || n.includes("heartleaf") || n.includes("quercetinol")) {
     concerns.add("large-pores");
     concerns.add("texture");
+  }
+  if (n.includes("onion") && n.includes("newpair")) {
+    concerns.add("dark-spots");
+    concerns.add("uneven-tone");
+    concerns.add("dullness");
+  }
+  if (n.includes("hyper niacinamide")) {
+    concerns.add("large-pores");
+    concerns.add("dark-spots");
+    concerns.add("uneven-tone");
+  }
+  if (n.includes("ginseng")) {
+    concerns.add("fine-lines");
+    concerns.add("dullness");
+  }
+  if (n.includes("bakuchiol") || n.includes("eye patch")) {
+    concerns.add("fine-lines");
+    concerns.add("dehydration");
   }
   if (
     (n.includes("glow") && (n.includes("serum") || n.includes("niacinamide") || n.includes("propolis"))) ||
@@ -49,7 +57,7 @@ export function inferSkinConcerns(name: string, category: string): string[] {
     concerns.add("dark-spots");
     concerns.add("uneven-tone");
   }
-  if (n.includes("retinal") || (n.includes("under eye") && n.includes("patch"))) {
+  if (n.includes("retinal") || n.includes("eye patch") || (n.includes("under eye") && n.includes("patch"))) {
     concerns.add("fine-lines");
     concerns.add("dark-spots");
     concerns.add("dehydration");
@@ -114,23 +122,44 @@ export function inferSkinConcerns(name: string, category: string): string[] {
   }
 }
 
+const CATEGORY_SLUGS = new Set([
+  "fragrance",
+  "serums",
+  "cleansers",
+  "moisturisers",
+  "suncare",
+  "masks",
+  "toners",
+  "lips",
+  "tools",
+]);
+
 function inferCategory(raw: KDropProductPayload): string {
-  const hay = `${raw.category ?? ""} ${raw.product_type ?? ""} ${raw.tags ?? ""}`.toLowerCase();
+  // Trust a category that is already one of the storefront collection slugs
+  // (e.g. CSV imports declare it before mapping). Re-deriving from the title
+  // turned "Lip Sleeping Mask" into masks and "Water Bank Serum" into cream.
+  const declared = (raw.category ?? "").trim().toLowerCase();
+  if (CATEGORY_SLUGS.has(declared)) return declared;
+  const declaredType = (raw.product_type ?? "").trim().toLowerCase();
+  if (CATEGORY_SLUGS.has(declaredType)) return declaredType;
+
+  const hay = `${raw.category ?? ""} ${raw.product_type ?? ""} ${raw.tags ?? ""} ${raw.title ?? ""} ${raw.name ?? ""}`.toLowerCase();
   if (hay.includes("fragrance") || hay.includes("candle")) return "fragrance";
+  if (hay.includes("lip") || hay.includes("plumper") || hay.includes("makeup")) return "lips";
+  if (hay.includes("eye patch") || hay.includes("led mask") || hay.includes("derma")) return "tools";
   if (hay.includes("sun") || hay.includes("spf")) return "suncare";
   if (hay.includes("cleanser") || hay.includes("clean")) return "cleansers";
-  if (hay.includes("toner")) return "toners";
+  if (hay.includes("cream skin") || hay.includes("toner")) return "toners";
+  if (hay.includes("serum") || hay.includes("essence") || hay.includes("ampoule")) return "serums";
   if (hay.includes("mask")) return "masks";
   if (hay.includes("moist") || hay.includes("cream")) return "moisturisers";
-  if (hay.includes("set") || hay.includes("kit")) return "sets";
-  if (hay.includes("lip") || hay.includes("makeup")) return "lips";
   return "serums";
 }
 
 function parseTags(raw: KDropProductPayload): string[] {
   if (Array.isArray(raw.tags)) return raw.tags.map(String);
   if (typeof raw.tags === "string") return raw.tags.split(",").map((t) => t.trim());
-  return ["k-dropshipping"];
+  return ["korean-skincare"];
 }
 
 export function mapKDropToProduct(raw: KDropProductPayload, index = 0): Product | null {
@@ -143,10 +172,19 @@ export function mapKDropToProduct(raw: KDropProductPayload, index = 0): Product 
   const externalId = String(raw.id ?? raw.external_id ?? raw.sku ?? index);
   const slugBase = slugify(name);
   const sku = raw.sku?.trim() || `KD-${externalId}`;
-  const price = parsePrice(raw.price ?? raw.retail_price, raw.currency);
-  const compareAt = raw.compare_at_price
-    ? parsePrice(raw.compare_at_price, raw.currency)
-    : undefined;
+  const price = toClientZarPrice({
+    sell: raw.selling_price ?? raw.retail_price ?? raw.price,
+    cost: raw.cost ?? raw.cost_price,
+    currency: raw.currency,
+    fallback: 299,
+  });
+  const compareRaw = raw.compare_at_price
+    ? toClientZarPrice({
+        sell: raw.compare_at_price,
+        currency: raw.currency,
+      })
+    : 0;
+  const compareAt = compareRaw > price ? compareRaw : compareAtFromSell(price);
 
   const descriptionPlain = (raw.description ?? raw.body_html ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -170,19 +208,20 @@ export function mapKDropToProduct(raw: KDropProductPayload, index = 0): Product 
     tags: [...parseTags(raw), "synced"],
     image: images[0],
     images,
-    rating: raw.rating ?? 4.8,
-    reviewCount: raw.review_count ?? 0,
+    rating: raw.rating ?? 0,
+    reviewCount: 0,
     badge: raw.in_stock === false ? undefined : "New",
     inStock: raw.in_stock !== false && (raw.stock ?? 1) > 0,
     sku,
     supplier: "k-beauty",
     skinConcerns: inferSkinConcerns(name, inferCategory(raw)),
-    sourceUrl: raw.source_url ?? raw.sourceUrl,
   };
 }
 
 export function mapKDropBatch(items: KDropProductPayload[]): Product[] {
-  return items
-    .map((item, i) => mapKDropToProduct(item, i))
-    .filter((p): p is Product => p !== null);
+  return applyHouseGallery(
+    items
+      .map((item, i) => mapKDropToProduct(item, i))
+      .filter((p): p is Product => p !== null)
+  );
 }

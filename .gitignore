@@ -40,4 +40,20 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.vercel
+src/data/newsletter-signups.json
+src/data/newsletter-signups.log
+
+/tmp-film/
+tmp-film/
+.tmp*
+tmp-refs/
+
+# python byte-code
+__pycache__/
+*.pyc
+
+# Internal supplier cost data. The GitHub repo is public, so keep exact
+# supplier prices and the cost/margin sidecar out of git. Retail prices are
+# public and stay tracked (src/data/synced-catalog.json, fragrance-catalog.json).
+src/data/supplier-costs.json
+scripts/dupe-raw/listing-costs.json

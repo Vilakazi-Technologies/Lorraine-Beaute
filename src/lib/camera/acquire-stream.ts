@@ -14,7 +14,7 @@ export class CameraError extends Error {
   }
 }
 
-/** Tries front camera first, then any camera — works across iOS Safari and Android Chrome. */
+/** Tries front camera first, then any camera, works across iOS Safari and Android Chrome. */
 export async function acquireUserCameraStream(): Promise<MediaStream> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
     throw new CameraError(
@@ -55,7 +55,7 @@ export async function acquireUserCameraStream(): Promise<MediaStream> {
   );
 }
 
-export function compressDataUrl(dataUrl: string, maxWidth = 1024, quality = 0.82): Promise<string> {
+export function compressDataUrl(dataUrl: string, maxWidth = 1600, quality = 0.88): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -74,6 +74,34 @@ export function compressDataUrl(dataUrl: string, maxWidth = 1024, quality = 0.82
       resolve(canvas.toDataURL("image/jpeg", quality));
     };
     img.onerror = () => reject(new Error("image load"));
+    img.src = dataUrl;
+  });
+}
+
+/** Mean luma 0-255. Used to warn before a dark or blown-out scan. */
+export function estimateImageLuma(dataUrl: string): Promise<number> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const w = 64;
+      const h = Math.max(1, Math.round((img.height / img.width) * w));
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(128);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      const { data } = ctx.getImageData(0, 0, w, h);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      resolve(sum / (data.length / 4));
+    };
+    img.onerror = () => resolve(128);
     img.src = dataUrl;
   });
 }

@@ -1,0 +1,33 @@
+{
+  "comment": "Hand-curated, reviewed matches: supplier CSV product -> official brand-store listing (same single product). Multi-unit bundles, size/version mismatches and uncertain renames are deliberately excluded and flagged instead.",
+  "matches": [
+    { "name": "medicube Red Acne Body Wash 3.0 1L", "store": "medicube.us", "title": "Red Body Wash 3.0" },
+    { "name": "medicube Kojic Acid Turmeric Resurfacing Toner 250ml", "store": "medicube.us", "title": "Kojic Acid Turmeric Toner" },
+    { "name": "medicube PDRN Pink Collagen Toning Gel Toner Pad 70P Set (+10P)", "store": "medicube.us", "title": "PDRN Pink Collagen Gel Toner Pad" },
+    { "name": "★2025 Awards★ medicube Collagen Night Wrapping Mask 75ml Limited Set (+Jelly Brush+Miniature 5ml)", "store": "medicube.us", "title": "Collagen Night Wrapping Mask" },
+    { "name": "medicube Kojic Acid Turmeric Night Wrapping Mask 75ml", "store": "medicube.us", "title": "Kojic Acid Turmeric Overnight Wrapping Mask" },
+    { "name": "medicube Zero One Day Exosome Shot 7500 30ml", "store": "medicube.us", "title": "Zero Exosome Shot" },
+    { "name": "medicube Collagen Jelly Cream 50ml", "store": "medicube.us", "title": "Collagen Niacinamide Jelly Cream" },
+    { "name": "medicube AGE-R Booster Pro Mini Plus (Pink/Beige)", "store": "medicube.us", "title": "Mini Booster Pro Plus" },
+    { "name": "medicube AGE-R Booster Pro Mini (White/Baby Pink)", "store": "medicube.us", "title": "Mini Booster Pro" },
+    { "name": "medicube AGE-R PDRN Booster Gel 300ml", "store": "medicube.us", "title": "PDRN Booster Gel" },
+    { "name": "Anua Retinol 0.3 Niacin Renewing Serum 30ml", "store": "anua.us", "title": "Nano Retinol 0.3% + Niacin Renewing Serum" },
+    { "name": "Anua Niacinamide TXA Brightening Booster Toner 250ml", "store": "anua.us", "title": "Niacinamide Tranexamic Acid Brightening Booster Toner" },
+    { "name": "Anua Zero-cast Moisturizing Finish Sunscreen 50ml", "store": "anua.us", "title": "[BOGO] Zero-cast Moisturizing Finish Sunscreen" },
+    { "name": "Anua Heartleaf 80% Soothing Ampoule 30mL (Reformulated)", "store": "anua.us", "title": "Heartleaf 80% Moisture Soothing Ampoule" },
+    { "name": "Anua PDRN Hyaluronic Capsule 100 Serum 30ml", "store": "anua.us", "title": "PDRN Hyaluronic Acid Capsule 100 Serum" },
+    { "name": "Anua Peach 70 Niacin Serum 30ml", "store": "anua.us", "title": "Peach 70% Niacinamide Serum" },
+    { "name": "Beauty of Joseon Green Plum Refreshing Toner 150ml", "store": "beautyofjoseon", "title": "Green Plum Refreshing Toner : AHA + BHA" },
+    { "name": "Beauty of Joseon Centella Asiatica Vita Serum 30mL", "store": "beautyofjoseon", "title": "Light On Serum : Centella + Vita C" },
+    { "name": "Beauty of Joseon Revive Serum: Ginseng + Snail Mucin 30mL", "store": "beautyofjoseon", "title": "Revive Serum : Ginseng + Snail Mucin" },
+    { "name": "Beauty of Joseon Glow Deep Serum: Rice + Alpha-Arbutin 30mL", "store": "beautyofjoseon", "title": "Glow Deep Serum : Rice + Alpha-Arbutin" },
+    { "name": "Beauty of Joseon Pore Firming Serum Red Bean PDRN + Peptide 30ml", "store": "beautyofjoseon", "title": "Pore Firming Serum : Red Bean PDRN™ + Peptide" },
+    { "name": "Beauty of Joseon Revive Under Eye Patch Ginseng + Retinal 60P", "store": "beautyofjoseon", "title": "Revive Under Eye Patch: Ginseng + Retinal" },
+    { "name": "Beauty of Joseon Matte sun stick : Mugwort + Camelia 18g", "store": "beautyofjoseon", "title": "Matte Sun Stick : Mugwort+Camelia (SPF 50+ PA+++++)" },
+    { "name": "[Sanrio EDITION] Arencia Fresh Green Rice Mochi Cleanser 120g (2 Options)", "store": "arencia.com", "title": "Fresh Green Rice Mochi Cleanser - Gentle Foaming Wash" },
+    { "name": "COSRX Full Fit Honey Sugar Lip Scrub", "store": "cosrx.com", "title": "Lip Scrub - Full Fit Honey Sugar Lip Scrub" },
+    { "name": "COSRX Balancium Ceramide Lip Butter Sleeping Mask", "store": "cosrx.com", "title": "Lip Sleep - Balancium Ceramide Lip Butter Sleeping Mask" },
+    { "name": "Isntree Mugwort Calming Powder Wash 1g x 25 Packs", "store": "isntree-global", "title": "Mugwort Calming Powder Wash 1g*25ea" }
+  ],
+  "knownCurrency": { "cosrx.com": "ZAR", "medicube.us": "USD", "anua.us": "USD", "anua-global": "USD", "beautyofjoseon": "USD", "arencia.com": "USD", "isntree-global": "USD" }
+}

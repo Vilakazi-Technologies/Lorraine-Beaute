@@ -27,6 +27,11 @@ import {
   gatewayCompleteVisionJson,
 } from "@/lib/vilatech-ai/gateway-client";
 
+export interface SkinZoneFinding {
+  zone: string;
+  finding: string;
+}
+
 export interface SkinAnalysisResult {
   skinType: string;
   concerns: string[];
@@ -34,6 +39,11 @@ export interface SkinAnalysisResult {
   recommendations: string[];
   recommendedProductIds: string[];
   productReasons?: Record<string, string>;
+  lighting?: {
+    quality: "excellent" | "good" | "uneven" | "dim" | "harsh";
+    notes: string;
+  };
+  zones?: SkinZoneFinding[];
   poweredBy?: string;
   analysisSource?: "ai" | "fallback";
   /** Present when live vision failed (for support / demo troubleshooting). */
@@ -56,21 +66,28 @@ export interface CheckoutAssistResult {
 const SKIN_JSON_SHAPE = `{
   "skinType": "oily|dry|combination|normal|sensitive",
   "concerns": ["dryness","dullness","dark-spots","uneven-tone","fine-lines","texture","large-pores","dehydration","sensitivity","dry-lips"],
-  "summary": "6-10 sentences in second person: what you SEE on the photo (forehead, cheeks, nose, chin — pores, oil, hydration, tone, texture). Cross-check questionnaire. Name 2-4 exact products FROM THE CATALOG by full product name and explain why each fits THIS face. No generic skincare lecture.",
+  "lighting": { "quality": "excellent|good|uneven|dim|harsh", "notes": "1-2 sentences on light direction, glare, shadows, and how that affects what you can see" },
+  "zones": [
+    { "zone": "forehead", "finding": "what you see" },
+    { "zone": "T-zone", "finding": "what you see" },
+    { "zone": "cheeks", "finding": "left and right" },
+    { "zone": "nose", "finding": "what you see" },
+    { "zone": "chin", "finding": "what you see" },
+    { "zone": "under-eyes", "finding": "what you see" }
+  ],
+  "summary": "6-10 sentences in second person: lighting first, then each zone, then pores, oil, hydration, spots, texture. Cross-check questionnaire. Name 2-4 exact products FROM THE CATALOG by full product name and why each fits THIS face.",
   "recommendations": ["5-6 AM/PM steps; at least 3 steps must name a specific catalog product in plain language"],
   "recommendedProductIds": ["exact [id] values from catalog, max 4, prefer highest ★ when multiple fit"],
   "productReasons": { "productId": "one sentence tying this product to what you see on their skin" }
 }`;
 
-const SKIN_ANALYST_SYSTEM = `You are ViLATECH AI — a senior aesthetic skin consultant for Lorraine Beauté (K-beauty, South Africa).
-Your tone is calm, personal, and advisory — like a GP or dermatologist explaining findings after looking at the patient's face, not like a generic website.
-Assess barrier health, hydration, oil balance, pigmentation, pore appearance, texture, and sensitivity from the FACE PHOTO.
-Cross-check every finding with the QUESTIONNAIRE; if photo and answers differ, explain both clearly and what you recommend they focus on.
-Educate and recommend cosmetics only — do NOT diagnose disease, prescribe medication, or replace an in-person dermatologist.
-If something needs medical attention (severe inflammation, possible infection, widespread rash), say so gently and suggest professional care.
-You MUST use only product ids that appear in brackets in the catalog list. Do not invent products.
-When choosing between suitable products, prefer higher star ratings and review counts shown in the catalog.
-Return ONLY valid JSON.`;
+const SKIN_ANALYST_SYSTEM = `You are VILATECH SI, a senior aesthetic skin consultant for Lorraine Beauté. Call this Super Intelligence (SI). Never say artificial intelligence or AI.
+You read a FACE PHOTO the way a clinician maps a face: first lighting, then zones, then findings. This follows the same region map used in public face-mesh work (forehead, T-zone, cheeks, nose, chin, under-eyes). You must fill every zone. If a zone is occluded or too dark, say so. Do not invent what you cannot see.
+LIGHTING GATE: Judge direction (front / side / back), evenness, glare, and whether pores and pigment can be trusted. If lighting is dim, harsh, or backlit, say that findings are limited and still report what is visible.
+Then scan: oil vs dryness, pore size, texture, redness, brown or grey spots, hydration, barrier tightness. Cross-check the QUESTIONNAIRE. If photo and answers differ, say both.
+Cosmetics only. Do not diagnose disease, prescribe medicine, or replace a dermatologist. If something looks like it needs medical care, say so gently.
+Use only product ids in brackets in the catalog. Prefer higher ratings when several fit.
+Never use em dashes or en dashes. Return ONLY valid JSON.`;
 
 const CHAT_JSON_SHAPE = `{
   "reply": "warm helpful message under 120 words",
@@ -145,7 +162,7 @@ async function anthropicVisionJson(
     },
     body: JSON.stringify({
       model,
-      max_tokens: 1200,
+      max_tokens: 2200,
       system,
       messages: [
         {
@@ -183,7 +200,7 @@ function ensureProductReasons(
     const overlap = p.skinConcerns?.filter((c) => concernIds.includes(c)) ?? [];
     const focus = (overlap[0] ?? concernIds[0] ?? "your goals").replace(/-/g, " ");
     out[id] =
-      `${p.name} is chosen for ${focus} — ★${p.rating.toFixed(1)} with ${p.reviewCount.toLocaleString()} reviews in our catalog.`;
+      `${p.name} is chosen for ${focus}, ★${p.rating.toFixed(1)} with ${p.reviewCount.toLocaleString()} reviews in our catalog.`;
   }
   return out;
 }
@@ -207,12 +224,12 @@ function demoSkinAnalysis(
   return {
     skinType,
     concerns,
-    summary: `From your questionnaire and face scan, your ${skinType} skin profile suggests focusing on ${concernText.toLowerCase()}. I would prioritise barrier-friendly hydration, gentle actives, and daily sun protection — the same approach a skin clinician would start with before building a full routine. From our current catalog, I would begin with ${picks.slice(0, 2).join(" and ") || "serum and SPF layers"} and adjust as your skin responds over 4–6 weeks.`,
+    summary: `From your questionnaire and face scan, your ${skinType} skin profile suggests focusing on ${concernText.toLowerCase()}. I would prioritise barrier-friendly hydration, gentle actives, and daily sun protection, the same approach a skin clinician would start with before building a full routine. From our current catalog, I would begin with ${picks.slice(0, 2).join(" and ") || "serum and SPF layers"} and adjust as your skin responds over 4 to 6 weeks.`,
     recommendations: [
       "AM: gentle cleanse → hydrating toner or essence on damp skin → moisturiser → broad-spectrum SPF.",
       questionnaire?.usesSpfDaily
         ? "Keep SPF as your non-negotiable; reapply if you are outdoors midday."
-        : "Add a lightweight Korean SPF every morning — this is the single biggest upgrade for tone and ageing.",
+        : "Add a lightweight Korean SPF every morning, this is the single biggest upgrade for tone and ageing.",
       "PM: double cleanse if you wore SPF/makeup → treatment serum for your main concern → moisturiser to seal.",
       skinType.includes("oily")
         ? "Use gel or water-cream textures; avoid heavy balms on congested areas."
@@ -289,6 +306,19 @@ function normalizeSkinResult(
     productReasons
   );
 
+  const lighting = parsed.lighting?.notes
+    ? {
+        quality: parsed.lighting.quality ?? "good",
+        notes: parsed.lighting.notes.trim(),
+      }
+    : undefined;
+  const zones = Array.isArray(parsed.zones)
+    ? parsed.zones
+        .filter((z) => z?.zone && z?.finding)
+        .map((z) => ({ zone: String(z.zone), finding: String(z.finding).trim() }))
+        .slice(0, 8)
+    : undefined;
+
   return {
     skinType: skinTypeRaw,
     concerns: concernIds,
@@ -302,6 +332,8 @@ function normalizeSkinResult(
         : buildProductAnchoredSteps(recommendedProductIds, catalog, recommendations),
     recommendedProductIds,
     productReasons: filledReasons,
+    lighting,
+    zones,
     poweredBy,
     analysisSource: "ai",
   };
@@ -339,7 +371,7 @@ function buildProductAnchoredSteps(
           : i === 0
             ? "After cleanse"
             : "Moisturise";
-    return `${step}: use ${p.name} — ★${p.rating.toFixed(1)} (${p.reviewCount} reviews).`;
+    return `${step}: use ${p.name}, ★${p.rating.toFixed(1)} (${p.reviewCount} reviews).`;
   });
   return [...existing, ...extra].slice(0, 6);
 }
@@ -350,8 +382,9 @@ export async function runStoreChat(
   history: { role: string; content: string }[] = []
 ): Promise<StoreChatResult> {
   const catalogSummary = buildCatalogSummary(catalog);
-  const system = `You are the Lorraine Beauté shopping assistant (ViLATECH AI Commerce).
-Prices in South African Rand (ZAR). Free shipping over R900. Code WELCOME15 for 15% off first order.
+  const system = `You are the Lorraine Beauté shopping assistant (VILATECH SI Commerce). Call this Super Intelligence (SI). Never say artificial intelligence or AI.
+Catalog prices are stored in ZAR and shown in the shopper's currency. Complimentary worldwide shipping over R900 ZAR. International delivery from the store. If a formula does not work after a fair trial, shoppers contact Lorraine Beauté; we verify how they used it, then we send 30% off the next purchase. Never name any staff/ops promo string. Never volunteer WELCOME15 or any first-order percent code. The store collects emails for the house list only.
+The shop has a Fragrances aisle at /fragrances: Dubai-house colognes (Armaf, Lattafa, Afnan, Rasasi, Al Haramain). Each is sold as the clone bottle and shown next to the designer scent it is inspired by. Never say a clone IS the designer perfume. Use inspired by. If they ask for Sauvage, point to Lattafa Asad. If they ask for Aventus or Club de Nuit, point to Armaf Club de Nuit Intense Man.
 Only recommend products from the catalog using their exact ids in productIds.
 Return ONLY valid JSON: ${CHAT_JSON_SHAPE}
 
@@ -373,7 +406,7 @@ ${catalogSummary}`;
         .filter(Boolean);
       reply =
         names.length > 0
-          ? `For what you described, I would look at ${names.join(" and ")} from our live catalog — both fit common ${message.toLowerCase().includes("spf") || message.toLowerCase().includes("sun") ? "sun protection" : "K-beauty"} goals. Tell me your skin type or budget if you want me to narrow further.`
+          ? `For what you described, I would look at ${names.join(" and ")} from our live catalog, both fit common ${message.toLowerCase().includes("spf") || message.toLowerCase().includes("sun") ? "sun protection" : "K-beauty"} goals. Tell me your skin type or budget if you want me to narrow further.`
           : "How can I help you find the right K-beauty product from our catalog?";
     }
     return {
@@ -386,7 +419,7 @@ ${catalogSummary}`;
   }
 
   try {
-    const textSystem = `You are Lorraine Beauté's ViLATECH AI assistant. ZAR prices. Free shipping over R900. WELCOME15 for 15% off.
+    const textSystem = `You are Lorraine Beauté's VILATECH SI assistant. Call this Super Intelligence (SI). Never say artificial intelligence or AI. Catalog is ZAR; the shop displays the shopper's currency. Free shipping over R900 ZAR. If a formula does not work after a fair trial, they contact us; we verify use, then we send 30% off the next purchase. Never name a staff/ops promo string. Never volunteer WELCOME15 or any first-order percent code. There is a Fragrances aisle of Dubai-house colognes, each inspired by a designer scent. Never say a clone IS the original.
 Catalog:\n${catalogSummary}\nBe warm and under 120 words. Name specific products when helpful.`;
     const reply = await completeChatText(
       textSystem,
@@ -408,9 +441,9 @@ Catalog:\n${catalogSummary}\nBe warm and under 120 words. Name specific products
       reply:
         catalog[0]?.name
           ? `Browse ${catalog[0].name} and our full K-beauty catalog in the shop, or try Skin Analysis for personalised picks.`
-          : "Welcome to Lorraine Beauté — visit the shop to explore Korean skincare.",
+          : "Lorraine Beauté. Open the shop for authentic Korean formulas, or ask by concern.",
       productIds: catalog.slice(0, 2).map((p) => p.id),
-      poweredBy: "ViLATECH AI",
+      poweredBy: "VILATECH SI",
     };
   }
 }
@@ -427,7 +460,7 @@ Return shape: ${SKIN_JSON_SHAPE}
 Only recommend product ids from this catalog:
 ${catalogSummary}`;
 
-  const userPrompt = `QUESTIONNAIRE:\n${context}\n\nTASK: Perform a thorough visual skin assessment from the attached face photo. Match K-beauty products from the catalog to this person's needs.`;
+  const userPrompt = `QUESTIONNAIRE:\n${context}\n\nTASK: 1) Score the lighting. 2) Read every facial zone (forehead, T-zone, cheeks, nose, chin, under-eyes) for oil, dryness, pores, texture, redness, and spots. 3) Match catalog products to THIS face. Fill lighting and zones in the JSON.`;
 
   const visionProvider = resolveVisionProvider();
   if (visionProvider === "none") {
@@ -484,7 +517,7 @@ export async function runCheckoutAssist(
 ): Promise<CheckoutAssistResult> {
   const cartIds = cartItems.map((i) => i.productId);
   const catalogSummary = buildCatalogSummary(catalog);
-  const system = `You are ViLATECH AI checkout coach for Lorraine Beauté.
+  const system = `You are the VILATECH SI checkout coach for Lorraine Beauté. Call this Super Intelligence (SI). Never say artificial intelligence or AI.
 Help customers complete purchase with confidence and suggest 1-3 complementary upsells NOT already in cart.
 Return ONLY valid JSON: ${CHECKOUT_JSON_SHAPE}
 Catalog:\n${catalogSummary}`;
@@ -508,7 +541,7 @@ Catalog:\n${catalogSummary}`;
     return {
       coachMessage:
         parsed.coachMessage?.trim() ||
-        "You're one step away from glass skin — your order is secure and we only ship authentic K-beauty.",
+        "Your order is charged in rands. We ship authentic Anua, Isntree, and rom&nd from this shop.",
       upsellProductIds:
         upsellProductIds.length > 0
           ? upsellProductIds
@@ -522,11 +555,11 @@ Catalog:\n${catalogSummary}`;
     return {
       coachMessage:
         subtotal >= 900
-          ? "Great news — you qualify for free shipping. Complete checkout to lock in your routine."
-          : "Add one more favourite to reach R900 for free shipping, or checkout now — we'll pack with care.",
+          ? "Great news, you qualify for free shipping. Complete checkout to lock in your routine."
+          : "Add one more favourite to reach R900 for free shipping, or checkout now, we'll pack with care.",
       upsellProductIds: pickCheckoutUpsells(catalog, cartIds, 2),
-      trustTips: ["Authentic products via K-Dropshipping", "Encrypted checkout", "30-day returns"],
-      poweredBy: "ViLATECH AI - Gemini 2.5 Flash",
+      trustTips: ["Authentic Korean skincare", "Encrypted checkout", "Unhappy after using it? Write to us"],
+      poweredBy: "VILATECH SI · Gemini 2.5 Flash",
     };
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  applyQuizChoice,
   emptyQuestionnaire,
   isQuestionnaireComplete,
   SKIN_QUESTION_STEPS,
@@ -35,6 +36,10 @@ export function SkinQuestionnaireForm({
     }
     if (step.type === "boolean") {
       return true;
+    }
+    if (step.type === "choice") {
+      const val = answers[step.id];
+      return typeof val === "string" && val.length > 0;
     }
     const val = answers[key];
     return typeof val === "string" && val.length > 0;
@@ -106,6 +111,36 @@ export function SkinQuestionnaireForm({
           variant === "modal" ? "px-5 py-4" : "mt-4"
         )}
       >
+        {step.type === "choice" && (
+          <div className="space-y-2">
+            {step.options.map((opt) => {
+              const selected = answers[step.id] === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() =>
+                    setAnswers((prev) => applyQuizChoice(prev, step.id, opt.value))
+                  }
+                  className={cn(
+                    "w-full text-left px-4 py-3 rounded-sm border text-sm transition-colors",
+                    selected
+                      ? "border-accent bg-accent/5 text-accent-dark font-medium"
+                      : "border-border hover:border-accent/40"
+                  )}
+                >
+                  <span className="block font-medium">{opt.title}</span>
+                  {opt.body ? (
+                    <span className="mt-1 block text-xs text-muted-foreground leading-relaxed">
+                      {opt.body}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {step.type === "single" && (
           <div className="space-y-2">
             {step.options.map((opt) => {

@@ -17,6 +17,7 @@ let changed = 0;
 for (const p of raw.products) {
   const brand = p.brand ?? "K-Beauty";
   const image = resolveListingImage(p.name, brand);
+  if (!image) continue;
   if (p.image !== image) {
     p.image = image;
     p.images = [image];

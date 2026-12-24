@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star, ArrowRight } from "lucide-react";
 import type { Product } from "@/lib/products";
-import { formatPrice } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/currency-context";
 import { useCart } from "@/lib/cart-context";
 
 export function SkinAnalysisProductPicks({
@@ -15,6 +15,7 @@ export function SkinAnalysisProductPicks({
   reasons?: Record<string, string>;
 }) {
   const { addItem } = useCart();
+  const formatPrice = useFormatPrice();
   if (products.length === 0) return null;
 
   return (
@@ -26,26 +27,18 @@ export function SkinAnalysisProductPicks({
         {products.map((p, index) => (
           <article
             key={p.id}
-            className={`flex bg-card border border-border rounded-sm overflow-hidden shadow-sm hover:border-accent/40 transition-colors ${
-              index === 0
-                ? "flex-col sm:flex-row gap-0 sm:gap-5 ring-1 ring-accent/20"
-                : "gap-4 sm:gap-5"
-            }`}
+            className="flex flex-col sm:flex-row bg-card border border-border rounded-sm overflow-hidden shadow-sm hover:border-accent/40 transition-colors"
           >
             <Link
               href={`/product/${p.slug}`}
-              className={`relative shrink-0 bg-muted ${
-                index === 0
-                  ? "w-full sm:w-44 aspect-[4/3] sm:aspect-[3/4]"
-                  : "w-28 sm:w-36 aspect-[3/4]"
-              }`}
+              className="relative w-full sm:w-48 shrink-0 aspect-square sm:aspect-[3/4] bg-muted"
             >
               <Image
                 src={p.image}
                 alt={p.name}
                 fill
-                className="object-cover"
-                sizes="(max-width: 640px) 112px, 144px"
+                className="object-contain p-4"
+                sizes="(max-width: 640px) 100vw, 192px"
                 priority={index === 0}
               />
               {index === 0 && (
@@ -54,14 +47,16 @@ export function SkinAnalysisProductPicks({
                 </span>
               )}
             </Link>
-            <div className="flex flex-col justify-center py-4 pr-4 min-w-0 flex-1">
-              <div className="flex items-center gap-1 text-gold mb-1">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-xs font-medium">{p.rating.toFixed(1)}</span>
-                <span className="text-[10px] text-muted-foreground">
-                  ({p.reviewCount.toLocaleString()} reviews)
-                </span>
-              </div>
+            <div className="flex flex-col justify-center px-4 py-4 min-w-0 flex-1">
+              {p.reviewCount > 0 ? (
+                <div className="flex items-center gap-1 text-gold mb-1">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span className="text-xs font-medium">{p.rating.toFixed(1)}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    ({p.reviewCount.toLocaleString()} reviews)
+                  </span>
+                </div>
+              ) : null}
               <Link
                 href={`/product/${p.slug}`}
                 className="font-medium text-sm sm:text-base leading-snug hover:text-accent line-clamp-2 mb-1"

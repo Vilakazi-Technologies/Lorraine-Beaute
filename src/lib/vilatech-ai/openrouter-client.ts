@@ -39,7 +39,7 @@ async function post(body: unknown): Promise<Response> {
       Authorization: `Bearer ${apiKey()}`,
       "Content-Type": "application/json",
       "HTTP-Referer": storeReferer(),
-      "X-Title": "Lorraine Beaute - ViLATECH AI",
+      "X-Title": "Lorraine Beaute - VILATECH SI",
     },
     body: JSON.stringify(body),
     cache: "no-store",
@@ -120,7 +120,7 @@ export async function openRouterVisionJson(
         role: "user",
         content: [
           { type: "text", text: textPrompt },
-          { type: "image_url", image_url: { url: imageDataUrl, detail: "low" } },
+          { type: "image_url", image_url: { url: imageDataUrl, detail: "high" } },
         ],
       },
     ],

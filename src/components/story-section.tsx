@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { SKIN_HERO } from "@/lib/products";
+import { HOME_STORY_STILL } from "@/lib/homepage-stills";
 
 export function StorySection() {
   return (
@@ -17,8 +17,8 @@ export function StorySection() {
             className="relative aspect-[4/5] overflow-hidden rounded-sm"
           >
             <Image
-              src={SKIN_HERO}
-              alt="Korean skincare products"
+              src={HOME_STORY_STILL}
+              alt="PDRN hydrating mist on warm stone"
               fill
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 50vw"
@@ -31,32 +31,32 @@ export function StorySection() {
             viewport={{ once: true }}
           >
             <p className="text-xs tracking-[0.3em] uppercase text-muted-foreground mb-4">
-              Our Focus · K-Beauty
+              Our story
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold leading-tight mb-6">
-              Korean skincare, done properly
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium leading-tight mb-6">
+              Founded by Silindile
             </h2>
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              Lorraine Beauté is built around authentic K-beauty: serums, toners,
-              moisturisers, SPF, and masks that deliver real glass-skin results.
-              Every product in the shop comes from your live K-Dropshipping catalog.
+            <p className="text-muted-foreground leading-relaxed mb-5 text-[0.95rem]">
+              Silindile started Lorraine Beauté after hormonal marks that would
+              not lift, and a year inside Korean care. The house exists so you
+              can buy the formula as packed, shipped worldwide.
             </p>
-            <p className="text-muted-foreground leading-relaxed mb-8">
-              Pair your routine with our free AI Skin Analysis for personalised picks
-              from the same catalog you sell.
+            <p className="text-muted-foreground leading-relaxed mb-8 text-[0.95rem]">
+              Anua, Isntree, rom&amp;nd, Laneige, Sulwhasoo, Amorepacific. Read
+              the full account on Our Story.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Link
-                href="/shop"
+                href="/about"
                 className="inline-flex items-center justify-center gap-2 border border-foreground px-8 py-4 text-sm tracking-[0.15em] uppercase font-medium hover:bg-foreground hover:text-background transition-colors"
               >
-                Shop All Products
+                Read the story
               </Link>
               <Link
-                href="/skin-analysis"
+                href="/journal"
                 className="inline-flex items-center justify-center gap-2 border border-accent text-accent px-8 py-4 text-sm tracking-[0.15em] uppercase font-medium hover:bg-accent hover:text-white transition-colors"
               >
-                Free Skin Analysis
+                The journal
               </Link>
             </div>
           </motion.div>

@@ -7,7 +7,10 @@ import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
 import { useCatalog } from "@/lib/catalog-context";
 import { getUpsellProducts } from "@/lib/catalog-helpers";
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from "@/lib/utils";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/currency-context";
+import { isFragranceProduct } from "@/lib/fragrance";
+import { FragranceDeliveryNotice } from "@/components/fragrance-delivery-notice";
 
 export function CartDrawer() {
   const { products: catalog } = useCatalog();
@@ -23,8 +26,10 @@ export function CartDrawer() {
     addItem,
     setShowUpsell,
   } = useCart();
+  const formatPrice = useFormatPrice();
 
   const upsells = lastAddedProduct ? getUpsellProducts(lastAddedProduct, catalog) : [];
+  const hasFragrance = items.some((item) => isFragranceProduct(item.product));
 
   return (
     <AnimatePresence>
@@ -34,7 +39,7 @@ export function CartDrawer() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 z-[55]"
+            className="fixed inset-0 bg-black/40 z-[320]"
             onClick={closeCart}
           />
           <motion.div
@@ -42,7 +47,7 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-background z-[56] flex flex-col shadow-2xl"
+            className="glass-panel fixed top-0 right-0 bottom-0 w-full max-w-md z-[321] flex flex-col"
           >
             <div className="flex items-center justify-between p-6 border-b border-border">
               <h2 className="font-serif text-2xl font-semibold flex items-center gap-2">
@@ -79,8 +84,8 @@ export function CartDrawer() {
                           className="object-cover"
                         />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-serif text-lg">{item.product.name}</h3>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-serif text-base sm:text-lg leading-snug">{item.product.name}</h3>
                         <p className="text-sm text-muted-foreground mb-2">
                           {formatPrice(item.product.price)}
                         </p>
@@ -169,6 +174,9 @@ export function CartDrawer() {
 
             {items.length > 0 && (
               <div className="border-t border-border p-6 space-y-4">
+                {hasFragrance ? (
+                  <FragranceDeliveryNotice className="text-[11px] leading-relaxed px-3 py-2.5" />
+                ) : null}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="font-medium">{formatPrice(subtotal)}</span>
@@ -181,7 +189,7 @@ export function CartDrawer() {
                   onClick={closeCart}
                   className="block w-full bg-accent text-white text-center py-4 rounded-full text-sm tracking-[0.15em] uppercase font-medium hover:bg-accent-dark transition-colors"
                 >
-                  Checkout — {formatPrice(subtotal)}
+                  Checkout: {formatPrice(subtotal)}
                 </Link>
               </div>
             )}

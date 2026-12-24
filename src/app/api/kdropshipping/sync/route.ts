@@ -12,7 +12,7 @@ function authorize(req: Request) {
   return key === secret || key === `Bearer ${secret}`;
 }
 
-/** Manual / cron sync — pulls products from K-Dropshipping API */
+/** Manual / cron sync, pulls products from K-Dropshipping API */
 export async function POST(req: Request) {
   if (!authorize(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

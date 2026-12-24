@@ -5,7 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Camera, X, Sparkles, RotateCcw, ShoppingBag, ScanFace, Upload } from "lucide-react";
-import { acquireUserCameraStream, CameraError, compressDataUrl } from "@/lib/camera/acquire-stream";
+import {
+  acquireUserCameraStream,
+  CameraError,
+  compressDataUrl,
+  estimateImageLuma,
+} from "@/lib/camera/acquire-stream";
 import {
   getRecommendedProducts,
   type SkinAnalysisResult,
@@ -19,18 +24,19 @@ import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion"
 import { ProductCard } from "./product-card";
 import { SkinQuestionnaireForm } from "./skin-questionnaire-form";
 import { SkinAnalysisProductPicks } from "./skin-analysis-product-picks";
+import { saveSiAnalysis } from "@/lib/skin-concern-store";
 
 type Step = "intro" | "questionnaire" | "camera" | "analyzing" | "results";
 
 const ANALYSIS_PHASES = [
+  "Checking lighting on the photo…",
   "Reading your questionnaire…",
-  "Mapping facial zones…",
-  "Assessing hydration and skin barrier…",
-  "Examining pores and texture…",
-  "Reviewing tone and pigmentation…",
-  "Cross-checking with your age and skin type…",
-  "Matching K-beauty from our catalog…",
-  "Preparing your personalised consultation notes…",
+  "Mapping forehead, T-zone, cheeks, nose, chin, under-eyes…",
+  "Looking at pores, oil, and texture…",
+  "Looking at spots, redness, and tone…",
+  "Assessing hydration and the barrier…",
+  "Matching formulas from the shop…",
+  "Writing your consultation notes…",
 ] as const;
 
 interface SkinAnalysisProps {
@@ -173,9 +179,16 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
         throw new Error(data.error ?? "Analysis failed");
       }
       setResult(data);
+      saveSiAnalysis({
+        concerns: Array.isArray(data.concerns) ? data.concerns : [],
+        recommendedProductIds: Array.isArray(data.recommendedProductIds)
+          ? data.recommendedProductIds
+          : [],
+        skinType: data.skinType,
+      });
       setStep("results");
     } catch {
-      setError("Analysis could not complete. Your photo was captured — please try again.");
+      setError("Analysis could not complete. Your photo was captured, please try again.");
       setStep("camera");
     }
   }, [questionnaire, stopCamera]);
@@ -202,7 +215,20 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
     ctx.drawImage(video, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    const luma = await estimateImageLuma(dataUrl);
+    if (luma < 42) {
+      setError(
+        "This frame is too dark. Face a window or a lamp, then capture again so pores and spots can be read."
+      );
+      return;
+    }
+    if (luma > 235) {
+      setError(
+        "This frame is blown out. Step a little back from the light, then capture again."
+      );
+      return;
+    }
     setCapturedImage(dataUrl);
     stopCamera();
     await analyzeSkin(dataUrl);
@@ -241,15 +267,15 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
 
   const containerClass =
     variant === "modal"
-      ? "fixed inset-0 z-[260] flex items-end sm:items-center justify-center p-0 sm:p-4 touch-none"
-      : "min-h-screen py-12 sm:py-20";
+      ? "fixed inset-0 z-[260] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      : "min-h-screen py-12 sm:py-20 px-5 sm:px-0";
 
   return (
     <div className={containerClass} role="dialog" aria-modal={variant === "modal"}>
       {variant === "modal" && (
         <button
           type="button"
-          className="fixed inset-0 bg-black/55 touch-none"
+          className="absolute inset-0 bg-black/55"
           onClick={onClose}
           aria-label="Close skin analysis"
         />
@@ -258,7 +284,7 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
       <div
         className={`relative bg-background ${
           variant === "modal"
-            ? "w-full sm:max-w-2xl max-h-[min(92vh,720px)] flex flex-col min-h-0 rounded-t-sm sm:rounded-sm shadow-2xl border border-border z-[261]"
+            ? "glass-panel w-full sm:max-w-2xl h-[min(92dvh,920px)] max-h-[92dvh] flex flex-col min-h-0 overflow-hidden rounded-t-sm sm:rounded-sm z-[261]"
             : "max-w-4xl mx-auto px-4 sm:px-6 w-full"
         }`}
       >
@@ -272,6 +298,13 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
           </button>
         )}
 
+        <div
+          className={
+            variant === "modal"
+              ? "flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y pt-12"
+              : undefined
+          }
+        >
         <AnimatePresence mode="wait">
           {step === "intro" && (
             <motion.div
@@ -284,15 +317,20 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
               <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-6">
                 <ScanFace className="w-8 h-8 text-accent" />
               </div>
-              <p className="text-xs tracking-[0.3em] uppercase text-accent mb-3">
-                Our Unique Feature
+              <p className="font-mono text-[10px] tracking-[0.28em] uppercase text-accent mb-3">
+                VILATECH · Super Intelligence
               </p>
               <h1 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">
-                AI Skin Analysis
+                SI Skin Analysis
               </h1>
-              <p className="text-muted-foreground max-w-md mx-auto mb-8 leading-relaxed">
-                Answer a short questionnaire, then scan your face. {VILATECH_AI} combines both for
-                a consultation-style assessment and recommendations from our live K-beauty catalog.
+              <p className="text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
+                A short questionnaire, then a face scan. {VILATECH_AI} reads both and
+                matches bottles from this shop only.
+              </p>
+              <p className="text-sm text-accent max-w-md mx-auto mb-8 leading-relaxed">
+                Recommended: scan in a well-lit room, window light or a bright lamp in front of
+                you, so texture and tone read clearly. Dim light is not blocked; it just makes
+                the read less sure.
               </p>
               {error && (
                 <p className="text-sm text-accent mb-4 max-w-md mx-auto">{error}</p>
@@ -311,10 +349,10 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
                 className="inline-flex items-center gap-2 bg-accent text-white px-8 py-4 rounded-full text-sm tracking-[0.15em] uppercase font-medium hover:bg-accent-dark transition-colors"
               >
                 <Camera className="w-4 h-4" />
-                {capturedImage && error ? "Retry questionnaire & scan" : "Start — questionnaire first"}
+                {capturedImage && error ? "Retry questionnaire & scan" : "Start with the questionnaire"}
               </button>
               <p className="text-xs text-muted-foreground mt-4 max-w-sm mx-auto leading-relaxed">
-                Cosmetic guidance only — not medical diagnosis. Your photo is processed securely for
+                Cosmetic guidance only, not medical diagnosis. Your photo is processed securely for
                 this session and not stored on our servers. You can use your camera or upload a
                 photo; stop anytime with Close or Cancel.
               </p>
@@ -341,8 +379,13 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
               className="p-6"
             >
               <h2 className="font-serif text-2xl text-center mb-4">Position Your Face</h2>
-              <p className="text-sm text-muted-foreground text-center mb-6">
-                Centre your face in the frame with good lighting
+              <p className="text-sm text-muted-foreground text-center mb-2">
+                Centre your face in the frame. Face the light, a window or lamp in front of you,
+                not behind.
+              </p>
+              <p className="text-xs text-accent text-center mb-6 max-w-md mx-auto leading-relaxed">
+                Well-lit skin photographs better. You can still capture in softer light; we
+                recommend brightness so pores and tone show properly.
               </p>
               <div className="relative aspect-[4/3] max-w-lg mx-auto rounded-sm overflow-hidden bg-black mb-4">
                 {cameraStarting && (
@@ -436,7 +479,7 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
                 {ANALYSIS_PHASES[analysisPhaseIndex]}
               </motion.p>
               <p className="text-xs text-muted-foreground/80 mt-3">
-                Powered by {VILATECH_AI} — stay on this screen; your analysis usually takes under a
+                Powered by {VILATECH_AI}, stay on this screen; your analysis usually takes under a
                 minute.
               </p>
               {capturedImage && (
@@ -452,35 +495,21 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
               key="results"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              className="p-6 sm:p-8"
+              className="p-6 sm:p-8 pb-28"
             >
-              <div className="flex items-start gap-6 mb-8">
+              <div className="flex items-start gap-4 mb-5">
                 {capturedImage && (
-                  <div className="relative w-20 h-20 rounded-full overflow-hidden shrink-0 border-2 border-accent/30">
+                  <div className="relative w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-accent/30">
                     <Image src={capturedImage} alt="Your scan" fill className="object-cover" unoptimized />
                   </div>
                 )}
-                <div>
+                <div className="min-w-0 pr-8">
                   <p className="text-xs tracking-[0.2em] uppercase text-accent mb-1">
-                    Consultation summary
+                    Your matches
                   </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
                     {result.skinType.charAt(0).toUpperCase() + result.skinType.slice(1)} skin profile
                   </h2>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    What your {VILATECH_AI} consultant sees and recommends for you:
-                  </p>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{result.summary}</p>
-                  {result.analysisSource === "fallback" && (
-                    <p className="text-xs text-accent mt-3">
-                      Live vision was temporarily unavailable — picks below use your answers and our
-                      highest-rated catalog matches. Please try again if you need a fresh photo
-                      read.
-                    </p>
-                  )}
-                  {result.poweredBy && (
-                    <p className="text-[10px] text-muted-foreground/70 mt-2">{result.poweredBy}</p>
-                  )}
                 </div>
               </div>
 
@@ -488,6 +517,55 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
                 products={recommendedProducts}
                 reasons={result.productReasons}
               />
+
+              {result.lighting && (
+                <div className="mb-6 border border-border/80 bg-paper px-5 py-4">
+                  <p className="text-xs tracking-[0.2em] uppercase text-accent mb-2">
+                    Lighting
+                  </p>
+                  <p className="text-sm capitalize text-foreground mb-1">
+                    {result.lighting.quality.replace(/-/g, " ")}
+                  </p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {result.lighting.notes}
+                  </p>
+                </div>
+              )}
+
+              {result.zones && result.zones.length > 0 && (
+                <div className="mb-6">
+                  <p className="text-xs tracking-[0.2em] uppercase text-accent mb-3">
+                    Face map
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {result.zones.map((z) => (
+                      <li key={z.zone} className="border border-border/70 bg-muted/40 px-4 py-3">
+                        <p className="text-[11px] tracking-[0.16em] uppercase text-gold mb-1">
+                          {z.zone}
+                        </p>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{z.finding}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="mb-8">
+                <p className="text-xs tracking-[0.2em] uppercase text-accent mb-2">
+                  Consultation summary
+                </p>
+                <p className="text-muted-foreground text-sm leading-relaxed">{result.summary}</p>
+                {result.analysisSource === "fallback" && (
+                  <p className="text-xs text-accent mt-3">
+                    Live vision was temporarily unavailable, picks above use your answers and our
+                    highest-rated catalog matches. Please try again if you need a fresh photo
+                    read.
+                  </p>
+                )}
+                {result.poweredBy && (
+                  <p className="text-[10px] text-muted-foreground/70 mt-2">{result.poweredBy}</p>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
                 <div className="bg-muted/50 border border-border rounded-sm p-5">
@@ -566,6 +644,7 @@ export function SkinAnalysis({ variant = "page", onClose }: SkinAnalysisProps) {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -586,8 +665,8 @@ export function SkinAnalysisFab() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 left-4 z-[230] flex items-center gap-2 bg-accent-dark text-white pl-4 pr-5 py-3 rounded-full shadow-lg hover:bg-accent transition-colors"
-        aria-label="Open AI Skin Analysis"
+        className="glass-fab store-fab fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[230] w-[3.4rem] h-[3.4rem] sm:w-auto sm:h-auto flex items-center justify-center gap-2 sm:pl-4 sm:pr-5 sm:py-3 rounded-[14px]"
+        aria-label="Open SI Skin Analysis"
       >
         <ScanFace className="w-5 h-5" />
         <span className="text-xs tracking-[0.12em] uppercase font-medium hidden sm:inline">

@@ -4,11 +4,13 @@ import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { CartProvider } from "@/lib/cart-context";
 import { CatalogProvider } from "@/lib/catalog-context";
+import { CurrencyProvider } from "@/lib/currency-context";
 import { PreloaderGate } from "@/components/preloader";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PageTransition } from "@/components/page-transition";
-import { PageIntro } from "@/components/page-intro";
+import { LiquidGlass } from "@/components/liquid-glass";
+import { SHOW_CHAT, SHOW_SI } from "@/lib/preview-flags";
 
 const CartDrawer = dynamic(() => import("@/components/cart-drawer").then((m) => m.CartDrawer), {
   ssr: false,
@@ -37,6 +39,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
+    <CurrencyProvider>
     <CartProvider>
       <a
         href="#main-content"
@@ -46,21 +49,22 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       </a>
       <CatalogProvider>
         <PreloaderGate onPreloaderComplete={handlePreloaderComplete}>
+          <LiquidGlass />
           <Header />
-          <PageIntro />
           <PageTransition>{children}</PageTransition>
           <Footer />
           {preloaderDone && (
             <>
               <CartDrawer />
-              <Chatbot />
-              <SkinAnalysisFab />
               <RecentlyPurchased />
               <NewsletterPopup />
             </>
           )}
         </PreloaderGate>
+        {SHOW_CHAT ? <Chatbot /> : null}
+        {SHOW_SI ? <SkinAnalysisFab /> : null}
       </CatalogProvider>
     </CartProvider>
+    </CurrencyProvider>
   );
 }

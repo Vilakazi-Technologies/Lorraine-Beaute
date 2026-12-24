@@ -13,9 +13,27 @@ function inferSkinConcerns(name, category) {
     concerns.add("sensitivity");
     concerns.add("fine-lines");
   }
-  if (n.includes("pore") || n.includes("red bean")) {
+  if (n.includes("pore") || n.includes("red bean") || n.includes("heartleaf") || n.includes("quercetinol")) {
     concerns.add("large-pores");
     concerns.add("texture");
+  }
+  if (n.includes("onion") && n.includes("newpair")) {
+    concerns.add("dark-spots");
+    concerns.add("uneven-tone");
+    concerns.add("dullness");
+  }
+  if (n.includes("hyper niacinamide")) {
+    concerns.add("large-pores");
+    concerns.add("dark-spots");
+    concerns.add("uneven-tone");
+  }
+  if (n.includes("ginseng")) {
+    concerns.add("fine-lines");
+    concerns.add("dullness");
+  }
+  if (n.includes("bakuchiol") || n.includes("eye patch")) {
+    concerns.add("fine-lines");
+    concerns.add("dehydration");
   }
   if (
     (n.includes("glow") &&
@@ -26,7 +44,7 @@ function inferSkinConcerns(name, category) {
     concerns.add("dark-spots");
     concerns.add("uneven-tone");
   }
-  if (n.includes("retinal") || (n.includes("under eye") && n.includes("patch"))) {
+  if (n.includes("retinal") || n.includes("eye patch") || (n.includes("under eye") && n.includes("patch"))) {
     concerns.add("fine-lines");
     concerns.add("dark-spots");
     concerns.add("dehydration");
@@ -82,6 +100,8 @@ function inferSkinConcerns(name, category) {
       return ["texture", "large-pores", "dullness"];
     case "lips":
       return ["dry-lips", "dehydration"];
+    case "cleansers":
+      return ["sensitivity", "texture", "large-pores"];
     default:
       return ["dullness", "dehydration"];
   }
